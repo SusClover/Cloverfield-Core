@@ -67,7 +67,7 @@ public final class HeavenWrathController {
                 return;
             }
             // Temporary open access: Palladium ability permission will be reintroduced later.
-            long cooldownUntil = HeavenWrathCooldownData.get(serverPlayer.getServer()).getCooldownUntil(id);
+            long cooldownUntil = HeavenWrathCooldownData.get(serverPlayer.level().getServer()).getCooldownUntil(id);
             if (now < cooldownUntil) {
                 serverPlayer.sendOverlayMessage(net.minecraft.network.chat.Component.literal(
                         "Heaven's Wrath is recharging."));
@@ -114,7 +114,7 @@ public final class HeavenWrathController {
                 + HeavenWrathConfig.maxChargeDamageBonus()
                 * (chargeTicks / (float) HeavenWrathConfig.maxChargeTicks());
 
-        HeavenWrathCooldownData.get(serverPlayer.getServer())
+        HeavenWrathCooldownData.get(serverPlayer.level().getServer())
                 .setCooldownUntil(id, now + HeavenWrathConfig.cooldownTicks());
         syncCooldown(serverPlayer, HeavenWrathConfig.cooldownTicks());
         PENDING_STRIKES.put(id, new Strike(charge.level, target, damage,
