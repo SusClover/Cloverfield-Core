@@ -111,12 +111,17 @@ public final class HeavenWrathController {
         if (CHARGING.containsKey(player.getUUID())) {
             player.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 3, HeavenWrathConfig.chargeSlowness(), true, false, false));
             ServerLevel level = player.serverLevel();
+            Charge charge = CHARGING.get(player.getUUID());
+            long elapsed = charge == null ? 0L : Math.max(0L, level.getGameTime() - charge.startedAt);
+            double progress = Math.min(1.0D, elapsed / (double) HeavenWrathConfig.maxChargeTicks());
+            int sparkCount = 2 + (int) Math.floor(progress * 10.0D);
             level.sendParticles(ParticleTypes.ELECTRIC_SPARK,
                     player.getX(), player.getY() + 1.0D, player.getZ(),
-                    2, 0.35D, 0.55D, 0.35D, 0.02D);
+                    sparkCount, 0.35D + progress * 0.25D, 0.55D, 0.35D + progress * 0.25D, 0.02D);
             level.sendParticles(ParticleTypes.END_ROD,
                     player.getX(), player.getY() + 1.0D, player.getZ(),
-                    1, 0.2D, 0.35D, 0.2D, 0.01D);
+                    1 + (int) Math.floor(progress * 5.0D), 0.2D + progress * 0.3D,
+                    0.35D, 0.2D + progress * 0.3D, 0.01D);
         }
     }
 
