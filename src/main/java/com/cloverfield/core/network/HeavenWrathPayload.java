@@ -1,7 +1,7 @@
 package com.cloverfield.core.network;
 
 import com.cloverfield.core.CloverfieldCore;
-import net.minecraft.network.RegistryFriendlyByteBuf;
+import io.netty.buffer.ByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
@@ -12,7 +12,7 @@ public record HeavenWrathPayload(boolean held) implements CustomPacketPayload {
     public static final Type<HeavenWrathPayload> TYPE = new Type<>(
             Identifier.fromNamespaceAndPath(CloverfieldCore.MOD_ID, "heaven_wrath_input"));
 
-    public static final StreamCodec<RegistryFriendlyByteBuf, HeavenWrathPayload> STREAM_CODEC =
+    public static final StreamCodec<ByteBuf, HeavenWrathPayload> STREAM_CODEC =
             StreamCodec.composite(ByteBufCodecs.BOOL, HeavenWrathPayload::held, HeavenWrathPayload::new);
 
     @Override
