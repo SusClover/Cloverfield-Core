@@ -33,7 +33,6 @@ import java.util.UUID;
 @EventBusSubscriber(modid = CloverfieldCore.MOD_ID)
 public final class HeavenWrathController {
     private static final Map<UUID, Charge> CHARGING = new HashMap<>();
-    private static final Map<UUID, Long> COOLDOWNS = new HashMap<>();
     private static final Map<UUID, Strike> PENDING_STRIKES = new HashMap<>();
 
     private HeavenWrathController() {
@@ -43,7 +42,7 @@ public final class HeavenWrathController {
         if (!(player instanceof ServerPlayer serverPlayer) || !HeavenWrathConfig.developerCooldownReset()) {
             return;
         }
-        COOLDOWNS.remove(serverPlayer.getUUID());
+        HeavenWrathCooldownData.get(serverPlayer.getServer()).clearCooldown(serverPlayer.getUUID());
         syncCooldown(serverPlayer, 0);
         serverPlayer.sendOverlayMessage(net.minecraft.network.chat.Component.literal(
                 "Developer: Heaven's Wrath cooldown reset."));
@@ -61,14 +60,14 @@ public final class HeavenWrathController {
 
         UUID id = serverPlayer.getUUID();
         ServerLevel level = serverPlayer.level();
-        long now = level.getGameTime();
+        long now = serverPlayer.getServer().overworld().getGameTime();
 
         if (held) {
             if (CHARGING.containsKey(id) || PENDING_STRIKES.containsKey(id)) {
                 return;
             }
             // Temporary open access: Palladium ability permission will be reintroduced later.
-            long cooldownUntil = COOLDOWNS.getOrDefault(id, 0L);
+            long cooldownUntil = HeavenWrathCooldownData.get(serverPlayer.getServer()).getCooldownUntil(id);
             if (now < cooldownUntil) {
                 serverPlayer.sendOverlayMessage(net.minecraft.network.chat.Component.literal(
                         "Heaven's Wrath is recharging."));
@@ -115,7 +114,8 @@ public final class HeavenWrathController {
                 + HeavenWrathConfig.maxChargeDamageBonus()
                 * (chargeTicks / (float) HeavenWrathConfig.maxChargeTicks());
 
-        COOLDOWNS.put(id, now + HeavenWrathConfig.cooldownTicks());
+        HeavenWrathCooldownData.get(serverPlayer.getServer())
+                .setCooldownUntil(id, now + HeavenWrathConfig.cooldownTicks());
         syncCooldown(serverPlayer, HeavenWrathConfig.cooldownTicks());
         PENDING_STRIKES.put(id, new Strike(charge.level, target, damage,
                 HeavenWrathConfig.warningTicks(), id));
@@ -126,8 +126,9 @@ public final class HeavenWrathController {
     @SubscribeEvent
     public static void onPlayerLogin(PlayerEvent.PlayerLoggedInEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
-            long remaining = Math.max(0L, COOLDOWNS.getOrDefault(player.getUUID(), 0L)
-                    - player.level().getGameTime());
+            long now = player.getServer().overworld().getGameTime();
+            long remaining = Math.max(0L, HeavenWrathCooldownData.get(player.getServer())
+                    .getCooldownUntil(player.getUUID()) - now);
             syncCooldown(player, (int) Math.min(Integer.MAX_VALUE, remaining));
         }
     }
@@ -136,7 +137,6 @@ public final class HeavenWrathController {
     public static void onPlayerLogout(PlayerEvent.PlayerLoggedOutEvent event) {
         UUID id = event.getEntity().getUUID();
         CHARGING.remove(id);
-        COOLDOWNS.remove(id);
         PENDING_STRIKES.remove(id);
     }
 
