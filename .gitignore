@@ -1,0 +1,11 @@
+.gradle/
+build/
+out/
+run/
+run-*/
+.idea/
+.vscode/*
+!.vscode/extensions.json
+*.iml
+.DS_Store
+Thumbs.db
