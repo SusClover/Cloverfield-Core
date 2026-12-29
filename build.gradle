@@ -19,6 +19,14 @@ sourceSets.main.resources {
 }
 
 repositories {
+    maven {
+        name = "ThreeTAG"
+        url = "https://maven.threetag.net"
+    }
+    maven {
+        name = "RedlanceMinecraft"
+        url = "https://repo.redlance.org/public"
+    }
 }
 
 base {
@@ -72,6 +80,7 @@ configurations {
 }
 
 dependencies {
+    implementation "net.threetag:palladium:${palladium_version}"
 }
 
 var generateModMetadata = tasks.register("generateModMetadata", ProcessResources) {
