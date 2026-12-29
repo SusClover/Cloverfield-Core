@@ -45,7 +45,7 @@ public final class HeavenWrathTargetPreview {
         BlockHitResult hit = event.getHitResult();
         if (hit.getType() != HitResult.Type.BLOCK
                 || player.distanceToSqr(hit.getLocation().x, hit.getLocation().y, hit.getLocation().z)
-                > HeavenWrathConfig.TARGET_RANGE * HeavenWrathConfig.TARGET_RANGE) {
+                > HeavenWrathConfig.targetRange() * HeavenWrathConfig.targetRange()) {
             return;
         }
 
