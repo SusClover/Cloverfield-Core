@@ -34,7 +34,7 @@ public final class HeavenWrathConfig {
                     .defineInRange("maxChargeDamageBonus", 12.0D, 0.0D, 1000.0D);
     private static final ModConfigSpec.DoubleValue IMPACT_RADIUS =
             BUILDER.comment("Damage radius in blocks.")
-                    .defineInRange("impactRadius", 6.0D, 0.5D, 64.0D);
+                    .defineInRange("impactRadius", 50.0D, 0.5D, 64.0D);
     private static final ModConfigSpec.BooleanValue DAMAGE_BLOCKS =
             BUILDER.comment("Whether the impact destroys blocks.")
                     .define("damageBlocks", false);
