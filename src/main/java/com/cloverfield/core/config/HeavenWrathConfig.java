@@ -3,16 +3,23 @@ package com.cloverfield.core.config;
 import net.minecraft.resources.Identifier;
 import net.neoforged.neoforge.common.ModConfigSpec;
 
-/** Server-synced gameplay settings for Heaven's Wrath. */
+/** Server-synced gameplay and developer settings for Heaven's Wrath. */
 public final class HeavenWrathConfig {
     private static final ModConfigSpec.Builder BUILDER = new ModConfigSpec.Builder();
 
     private static final ModConfigSpec.ConfigValue<String> REQUIRED_POWER =
-            BUILDER.comment("Palladium power identifier required to use Heaven's Wrath.")
+            BUILDER.comment("Palladium power identifier reserved for the future permission binding.")
                     .define("requiredPower", "cloverfield:speedster");
     private static final ModConfigSpec.ConfigValue<String> REQUIRED_ABILITY =
-            BUILDER.comment("Palladium ability key required to use Heaven's Wrath.")
+            BUILDER.comment("Palladium ability key reserved for the future permission binding.")
                     .define("requiredAbility", "heavens_wrath");
+
+    private static final ModConfigSpec.BooleanValue DEVELOPER_COOLDOWN_RESET =
+            BUILDER.comment("Enable the developer cooldown reset keybind (default F8). Disabled for normal gameplay.")
+                    .define("developerCooldownReset", false);
+    private static final ModConfigSpec.BooleanValue DEVELOPER_DEBUG_VISUALS =
+            BUILDER.comment("Enable additional Heaven's Wrath charge and targeting diagnostics.")
+                    .define("developerDebugVisuals", false);
 
     private static final ModConfigSpec.DoubleValue TARGET_RANGE =
             BUILDER.comment("Maximum targeting distance in blocks.")
@@ -47,8 +54,7 @@ public final class HeavenWrathConfig {
 
     public static final ModConfigSpec SPEC = BUILDER.build();
 
-    private HeavenWrathConfig() {
-    }
+    private HeavenWrathConfig() {}
 
     public static Identifier requiredPower() {
         String value = REQUIRED_POWER.get();
@@ -60,6 +66,8 @@ public final class HeavenWrathConfig {
     }
 
     public static String requiredAbility() { return REQUIRED_ABILITY.get(); }
+    public static boolean developerCooldownReset() { return DEVELOPER_COOLDOWN_RESET.get(); }
+    public static boolean developerDebugVisuals() { return DEVELOPER_DEBUG_VISUALS.get(); }
     public static double targetRange() { return TARGET_RANGE.get(); }
     public static int cooldownTicks() { return COOLDOWN_TICKS.get(); }
     public static int warningTicks() { return WARNING_TICKS.get(); }
