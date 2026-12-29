@@ -1,4 +1,5 @@
 {
   "key.category.cloverfield_core.abilities": "Cloverfield Core",
-  "key.cloverfield_core.heavens_wrath": "Heaven's Wrath (Hold to Aim)"
+  "key.cloverfield_core.heavens_wrath": "Heaven's Wrath (Hold to Aim)",
+  "key.cloverfield_core.heavens_wrath_reset": "Developer: Reset Heaven's Wrath Cooldown"
 }
