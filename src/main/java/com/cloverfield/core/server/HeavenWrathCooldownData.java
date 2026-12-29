@@ -1,7 +1,7 @@
 package com.cloverfield.core.server;
 
 import com.mojang.serialization.Codec;
-import com.mojang.serialization.MapCodec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.level.saveddata.SavedData;
@@ -17,10 +17,13 @@ import java.util.UUID;
  * across dimensions and server restarts.
  */
 public final class HeavenWrathCooldownData extends SavedData {
-    private static final MapCodec<HeavenWrathCooldownData> CODEC =
-            Codec.unboundedMap(Codec.STRING, Codec.LONG)
-                    .optionalFieldOf("cooldowns", Map.of())
-                    .xmap(HeavenWrathCooldownData::new, data -> data.cooldowns);
+    private static final Codec<HeavenWrathCooldownData> CODEC = RecordCodecBuilder.create(instance ->
+            instance.group(
+                    Codec.unboundedMap(Codec.STRING, Codec.LONG)
+                            .optionalFieldOf("cooldowns", Map.of())
+                            .forGetter(data -> data.cooldowns)
+            ).apply(instance, HeavenWrathCooldownData::new)
+    );
 
     private static final SavedDataType<HeavenWrathCooldownData> TYPE = new SavedDataType<>(
             Identifier.fromNamespaceAndPath("cloverfield_core", "heaven_wrath_cooldowns"),
