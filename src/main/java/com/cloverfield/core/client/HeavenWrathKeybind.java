@@ -5,12 +5,14 @@ import com.cloverfield.core.network.HeavenWrathPayload;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.resources.Identifier;
+import net.minecraft.util.input.InputConstants;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.ClientPacketDistributor;
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.client.settings.KeyConflictContext;
 import org.lwjgl.glfw.GLFW;
 
 /** Hold to aim and charge; release to commit the strike. */
@@ -30,17 +32,8 @@ public final class HeavenWrathKeybind {
         event.registerCategory(CATEGORY);
         key = new KeyMapping(
                 "key.cloverfield_core.heavens_wrath",
-                net.neoforged.neoforge.client.settings.KeyConflictContext.IN_GAME,
-                net.minecraft.client.KeyMapping.Category.GAMEPLAY == null
-                        ? net.minecraft.client.KeyMapping.Category.GAMEPLAY
-                        : net.minecraft.client.KeyMapping.Category.GAMEPLAY,
-                net.minecraft.client.KeyMapping.Category.GAMEPLAY);
-        // Replace the placeholder mapping with the actual configurable key.
-        key = new KeyMapping(
-                "key.cloverfield_core.heavens_wrath",
-                net.minecraft.client.KeyMapping.Category.GAMEPLAY == null
-                        ? net.minecraft.client.KeyMapping.Category.GAMEPLAY
-                        : net.minecraft.client.KeyMapping.Category.GAMEPLAY,
+                KeyConflictContext.IN_GAME,
+                InputConstants.Type.KEYSYM,
                 GLFW.GLFW_KEY_G,
                 CATEGORY);
         event.register(key);
