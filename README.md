@@ -18,10 +18,14 @@ Cloverfield Core owns the Heaven's Wrath input, server validation, charge, warni
 - The target marker follows the block under the crosshair.
 - Movement is slowed while charging. Damage does not cancel the charge.
 - Release the key to request the strike.
-- The server independently checks the Palladium power/ability permission and raycasts the target from the server player's view.
+- The server independently raycasts and validates the target from the server player's view. Permission binding is temporarily disabled so all players can test the ability.
 - A warning period precedes the impact.
 - The strike damages living entities in its radius. Self-damage is enabled by default.
-- Cooldown, range, charge time, warning time, damage, radius, block damage, self-damage, and required Palladium identifiers are in the server config.
+- Cooldown, range, charge time, warning time, damage, radius, block damage, self-damage, and developer options are in the server config.
+- A right-side HUD panel shows the synchronized cooldown countdown and ready state. Charge progress is shown while aiming.
+- The supplied `heavens_wrath_marker.png` texture is reused for a pulsing ground target marker.
+- Developer keybind: **F8** resets the cooldown without interrupting a charge. Enable `developerCooldownReset = true` in `cloverfield_core-server.toml` first.
+- Optional developer diagnostics are controlled by `developerDebugVisuals = true`.
 
 The server config is generated as `cloverfield_core-server.toml` when the mod is loaded by a world/server.
 
@@ -29,7 +33,7 @@ The server config is generated as `cloverfield_core-server.toml` when the mod is
 
 - **The Cloverfield Universe** defines powers and gameplay data.
 - **Cloverfield Core** owns the standalone Heaven's Wrath control and execution system.
-- Palladium remains the permission source.
+- Palladium permission binding is reserved for a later update; current testing builds allow all players.
 - Argon is not used by Cloverfield Core for activation, targeting, or strike execution.
 
 ## Build on Windows
