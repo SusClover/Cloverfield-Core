@@ -4,9 +4,7 @@ import com.cloverfield.core.CloverfieldCore;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.OverlayTexture;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.state.level.BlockOutlineRenderState;
 import net.minecraft.core.BlockPos;
@@ -35,6 +33,8 @@ public final class HeavenWrathTargetPreview {
     private static final double MAX_TARGET_DISTANCE = 64.0D;
     private static final double SURFACE_OFFSET = 0.018D;
     private static final double MARKER_HALF_SIZE = 0.62D;
+    private static final int FULL_BRIGHT = 0x00F000F0;
+    private static final int NO_OVERLAY = 0;
 
     private HeavenWrathTargetPreview() {
     }
@@ -108,8 +108,8 @@ public final class HeavenWrathTargetPreview {
             consumer.addVertex(pose, x, y, z)
                     .setColor(255, 255, 255, 255)
                     .setUv(u, v)
-                    .setOverlay(OverlayTexture.NO_OVERLAY)
-                    .setLight(LightTexture.FULL_BRIGHT)
+                    .setOverlay(NO_OVERLAY)
+                    .setLight(FULL_BRIGHT)
                     .setNormal(pose, 0.0F, 1.0F, 0.0F);
         }
     }
