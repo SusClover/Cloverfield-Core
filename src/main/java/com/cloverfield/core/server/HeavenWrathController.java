@@ -2,6 +2,8 @@ package com.cloverfield.core.server;
 
 import com.cloverfield.core.CloverfieldCore;
 import com.cloverfield.core.config.HeavenWrathConfig;
+import com.cloverfield.core.network.HeavenWrathCooldownPayload;
+import net.neoforged.neoforge.network.PacketDistributor;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
@@ -35,6 +37,21 @@ public final class HeavenWrathController {
     private static final Map<UUID, Strike> PENDING_STRIKES = new HashMap<>();
 
     private HeavenWrathController() {
+    }
+
+    public static void resetCooldown(net.minecraft.world.entity.player.Player player) {
+        if (!(player instanceof ServerPlayer serverPlayer) || !HeavenWrathConfig.developerCooldownReset()) {
+            return;
+        }
+        COOLDOWNS.remove(serverPlayer.getUUID());
+        syncCooldown(serverPlayer, 0);
+        serverPlayer.sendOverlayMessage(net.minecraft.network.chat.Component.literal(
+                "Developer: Heaven's Wrath cooldown reset."));
+    }
+
+    private static void syncCooldown(ServerPlayer player, int remainingTicks) {
+        PacketDistributor.sendToPlayer(player, new HeavenWrathCooldownPayload(
+                Math.max(0, remainingTicks), Math.max(1, HeavenWrathConfig.cooldownTicks())));
     }
 
     public static void handleInput(net.minecraft.world.entity.player.Player player, boolean held) {
@@ -99,10 +116,20 @@ public final class HeavenWrathController {
                 * (chargeTicks / (float) HeavenWrathConfig.maxChargeTicks());
 
         COOLDOWNS.put(id, now + HeavenWrathConfig.cooldownTicks());
+        syncCooldown(serverPlayer, HeavenWrathConfig.cooldownTicks());
         PENDING_STRIKES.put(id, new Strike(charge.level, target, damage,
                 HeavenWrathConfig.warningTicks(), id));
         serverPlayer.sendOverlayMessage(net.minecraft.network.chat.Component.literal(
                 "Heaven's Wrath locked. Incoming orbital strike!"));
+    }
+
+    @SubscribeEvent
+    public static void onPlayerLogin(PlayerEvent.PlayerLoggedInEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player) {
+            long remaining = Math.max(0L, COOLDOWNS.getOrDefault(player.getUUID(), 0L)
+                    - player.level().getGameTime());
+            syncCooldown(player, (int) Math.min(Integer.MAX_VALUE, remaining));
+        }
     }
 
     @SubscribeEvent
