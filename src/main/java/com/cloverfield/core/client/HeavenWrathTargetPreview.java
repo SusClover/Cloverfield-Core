@@ -1,6 +1,7 @@
 package com.cloverfield.core.client;
 
 import com.cloverfield.core.CloverfieldCore;
+import com.cloverfield.core.config.HeavenWrathConfig;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.Minecraft;
@@ -20,17 +21,12 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.CustomBlockOutlineRenderer;
 import net.neoforged.neoforge.client.event.ExtractBlockOutlineRenderStateEvent;
-import net.threetag.palladium.power.ability.AbilityUtil;
 
-/** Client-side, visual-only preview for Heaven's Wrath targeting. */
+/** Visual-only target marker while the Heaven's Wrath key is held. */
 @EventBusSubscriber(modid = CloverfieldCore.MOD_ID, value = Dist.CLIENT)
 public final class HeavenWrathTargetPreview {
-    private static final Identifier POWER_ID =
-            Identifier.fromNamespaceAndPath("cloverfield", "speedster");
-    private static final String ABILITY_KEY = "heavens_wrath";
     private static final Identifier MARKER_TEXTURE =
             Identifier.fromNamespaceAndPath(CloverfieldCore.MOD_ID, "textures/effects/heavens_wrath_marker.png");
-    private static final double MAX_TARGET_DISTANCE = 64.0D;
     private static final double SURFACE_OFFSET = 0.018D;
     private static final double MARKER_HALF_SIZE = 0.62D;
     private static final int FULL_BRIGHT = 0x00F000F0;
@@ -42,18 +38,14 @@ public final class HeavenWrathTargetPreview {
     @SubscribeEvent
     public static void onExtractBlockOutline(ExtractBlockOutlineRenderStateEvent event) {
         Player player = Minecraft.getInstance().player;
-        if (player == null || event.getLevel() == null
-                || !AbilityUtil.isEnabled(player, POWER_ID, ABILITY_KEY)) {
+        if (player == null || event.getLevel() == null || !HeavenWrathKeybind.isLocallyHolding()) {
             return;
         }
 
         BlockHitResult hit = event.getHitResult();
-        if (hit.getType() != HitResult.Type.BLOCK) {
-            return;
-        }
-
-        if (player.distanceToSqr(hit.getLocation().x, hit.getLocation().y, hit.getLocation().z)
-                > MAX_TARGET_DISTANCE * MAX_TARGET_DISTANCE) {
+        if (hit.getType() != HitResult.Type.BLOCK
+                || player.distanceToSqr(hit.getLocation().x, hit.getLocation().y, hit.getLocation().z)
+                > HeavenWrathConfig.TARGET_RANGE * HeavenWrathConfig.TARGET_RANGE) {
             return;
         }
 
@@ -64,7 +56,6 @@ public final class HeavenWrathTargetPreview {
             return;
         }
 
-        // Anchor to the block's upper surface so the marker sits on terrain.
         double surfaceY = targetBlock.getY() + shape.max(Direction.Axis.Y) + SURFACE_OFFSET;
         double localX = hit.getLocation().x - targetBlock.getX();
         double localZ = hit.getLocation().z - targetBlock.getZ();
@@ -83,7 +74,6 @@ public final class HeavenWrathTargetPreview {
 
             poseStack.pushPose();
             poseStack.translate(blockPos.getX(), blockPos.getY(), blockPos.getZ());
-
             VertexConsumer vertices = buffer.getBuffer(RenderTypes.entityTranslucentEmissive(MARKER_TEXTURE));
             PoseStack.Pose pose = poseStack.last();
 
