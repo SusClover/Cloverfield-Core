@@ -17,13 +17,13 @@ import java.util.UUID;
  * across dimensions and server restarts.
  */
 public final class HeavenWrathCooldownData extends SavedData {
-    private static final Codec<HeavenWrathCooldownData> CODEC = RecordCodecBuilder.mapCodec(instance ->
+    private static final Codec<HeavenWrathCooldownData> CODEC = RecordCodecBuilder.create(instance ->
             instance.group(
                     Codec.unboundedMap(Codec.STRING, Codec.LONG)
                             .optionalFieldOf("cooldowns", Map.of())
                             .forGetter(data -> data.cooldowns)
             ).apply(instance, HeavenWrathCooldownData::new)
-    ).codec();
+    );
 
     private static final SavedDataType<HeavenWrathCooldownData> TYPE = new SavedDataType<>(
             Identifier.fromNamespaceAndPath("cloverfield_core", "heaven_wrath_cooldowns"),
