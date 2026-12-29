@@ -26,25 +26,25 @@ public final class HeavenWrathConfig {
                     .defineInRange("targetRange", 64.0D, 1.0D, 256.0D);
     private static final ModConfigSpec.IntValue COOLDOWN_TICKS =
             BUILDER.comment("Cooldown after releasing the targeting key, in ticks.")
-                    .defineInRange("cooldownTicks", 600, 0, 72000);
+                    .defineInRange("cooldownTicks", 12000, 0, 72000);
     private static final ModConfigSpec.IntValue WARNING_TICKS =
             BUILDER.comment("Warning time between firing and impact, in ticks.")
-                    .defineInRange("warningTicks", 40, 1, 400);
+                    .defineInRange("warningTicks", 60, 1, 400);
     private static final ModConfigSpec.IntValue MAX_CHARGE_TICKS =
             BUILDER.comment("Time required to reach maximum charge, in ticks.")
                     .defineInRange("maxChargeTicks", 100, 1, 1200);
     private static final ModConfigSpec.DoubleValue BASE_DAMAGE =
             BUILDER.comment("Base damage dealt at minimum charge.")
-                    .defineInRange("baseDamage", 18.0D, 0.0D, 1000.0D);
+                    .defineInRange("baseDamage", 50.0D, 0.0D, 1000.0D);
     private static final ModConfigSpec.DoubleValue MAX_CHARGE_DAMAGE_BONUS =
             BUILDER.comment("Additional damage at maximum charge.")
-                    .defineInRange("maxChargeDamageBonus", 12.0D, 0.0D, 1000.0D);
+                    .defineInRange("maxChargeDamageBonus", 50.0D, 0.0D, 1000.0D);
     private static final ModConfigSpec.DoubleValue IMPACT_RADIUS =
             BUILDER.comment("Damage radius in blocks.")
                     .defineInRange("impactRadius", 50.0D, 0.5D, 64.0D);
     private static final ModConfigSpec.BooleanValue DAMAGE_BLOCKS =
             BUILDER.comment("Whether the impact destroys blocks.")
-                    .define("damageBlocks", false);
+                    .define("damageBlocks", true);
     private static final ModConfigSpec.BooleanValue SELF_DAMAGE =
             BUILDER.comment("Whether the caster can be hurt by their own orbital strike.")
                     .define("selfDamage", true);
