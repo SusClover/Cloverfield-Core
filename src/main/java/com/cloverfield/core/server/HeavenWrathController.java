@@ -45,7 +45,7 @@ public final class HeavenWrathController {
         }
 
         UUID id = serverPlayer.getUUID();
-        ServerLevel level = serverPlayer.serverLevel();
+        ServerLevel level = serverPlayer.level();
         long now = level.getGameTime();
 
         if (held) {
@@ -73,7 +73,7 @@ public final class HeavenWrathController {
         if (charge == null) {
             return;
         }
-        if (!serverPlayer.isAlive() || serverPlayer.serverLevel() != charge.level || !hasPermission(serverPlayer)) {
+        if (!serverPlayer.isAlive() || serverPlayer.level() != charge.level || !hasPermission(serverPlayer)) {
             return;
         }
 
@@ -126,7 +126,7 @@ public final class HeavenWrathController {
         }
         if (CHARGING.containsKey(player.getUUID())) {
             player.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 3, HeavenWrathConfig.chargeSlowness(), true, false, false));
-            ServerLevel level = player.serverLevel();
+            ServerLevel level = player.level();
             Charge charge = CHARGING.get(player.getUUID());
             long elapsed = charge == null ? 0L : Math.max(0L, level.getGameTime() - charge.startedAt);
             double progress = Math.min(1.0D, elapsed / (double) HeavenWrathConfig.maxChargeTicks());
@@ -151,7 +151,7 @@ public final class HeavenWrathController {
             strike.ticksRemaining--;
 
             ServerPlayer caster = server.getPlayerList().getPlayer(entry.getKey());
-            if (caster == null || !caster.isAlive() || caster.serverLevel() != strike.level) {
+            if (caster == null || !caster.isAlive() || caster.level() != strike.level) {
                 iterator.remove();
                 continue;
             }
@@ -177,7 +177,7 @@ public final class HeavenWrathController {
             level.sendParticles(ParticleTypes.END_ROD,
                     center.x, y, center.z, 5, 0.22D, 0.65D, 0.22D, 0.04D);
         }
-        level.sendParticles(ParticleTypes.FLASH, center.x, center.y, center.z, 1, 0, 0, 0, 0);
+        level.sendParticles(ParticleTypes.ELECTRIC_SPARK, center.x, center.y, center.z, 1, 0, 0, 0, 0);
         level.sendParticles(ParticleTypes.EXPLOSION, center.x, center.y, center.z,
                 18, 1.1D, 0.5D, 1.1D, 0.08D);
 
