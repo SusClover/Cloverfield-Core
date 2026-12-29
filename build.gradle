@@ -27,6 +27,10 @@ repositories {
         name = "RedlanceMinecraft"
         url = "https://repo.redlance.org/public"
     }
+    maven {
+        name = "CurseMaven"
+        url = "https://cursemaven.com"
+    }
 }
 
 base {
@@ -80,7 +84,8 @@ configurations {
 }
 
 dependencies {
-    implementation "net.threetag:palladium:${palladium_version}"
+    // Palladium 5.1.0 for NeoForge 26.1.2 (CurseForge file 10445563).
+    implementation "curse.maven:threetag-palladium-963363:10445563"
 }
 
 var generateModMetadata = tasks.register("generateModMetadata", ProcessResources) {
@@ -91,7 +96,7 @@ var generateModMetadata = tasks.register("generateModMetadata", ProcessResources
             mod_id                 : mod_id,
             mod_name               : mod_name,
             mod_license            : mod_license,
-            mod_version            : mod_version,
+            mod_version             : mod_version,
     ]
     inputs.properties replaceProperties
     expand replaceProperties
