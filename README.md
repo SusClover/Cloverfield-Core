@@ -22,6 +22,7 @@ Cloverfield Core owns the Heaven's Wrath input, server validation, charge, warni
 - A warning period precedes the impact.
 - The strike damages living entities in its radius. Self-damage is enabled by default.
 - Cooldown, range, charge time, warning time, damage, radius, block damage, self-damage, and developer options are in the server config.
+- Heaven's Wrath cooldown expiration times are stored in server-wide saved data, so they survive player logout, dimension changes, and server restarts. Cooldown time uses the Overworld game-time clock and therefore pauses while the server is offline.
 - A right-side HUD panel shows the synchronized cooldown countdown and ready state. Charge progress is shown while aiming.
 - The supplied `heavens_wrath_marker.png` texture is reused for a pulsing ground target marker.
 - Developer keybind: **F8** resets the cooldown without interrupting a charge. Enable `developerCooldownReset = true` in `cloverfield_core-server.toml` first.
