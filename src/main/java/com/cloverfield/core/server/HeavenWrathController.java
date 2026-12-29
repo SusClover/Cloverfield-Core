@@ -3,6 +3,7 @@ package com.cloverfield.core.server;
 import com.cloverfield.core.CloverfieldCore;
 import com.cloverfield.core.config.HeavenWrathConfig;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -12,12 +13,14 @@ import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import net.threetag.palladium.power.ability.AbilityUtil;
 
@@ -85,10 +88,15 @@ public final class HeavenWrathController {
         if (serverPlayer.distanceToSqr(target) > HeavenWrathConfig.targetRange() * HeavenWrathConfig.targetRange()) {
             return;
         }
-        if (charge.level.getBlockState(blockHit.getBlockPos()).getCollisionShape(
-                charge.level, blockHit.getBlockPos()).isEmpty()) {
+        var targetState = charge.level.getBlockState(blockHit.getBlockPos());
+        var targetShape = targetState.getShape(charge.level, blockHit.getBlockPos(), CollisionContext.empty());
+        if (targetShape.isEmpty()) {
+            serverPlayer.sendOverlayMessage(net.minecraft.network.chat.Component.literal(
+                    "Heaven's Wrath: invalid impact surface."));
             return;
         }
+        BlockPos targetBlock = blockHit.getBlockPos();
+        target = new Vec3(target.x, targetBlock.getY() + targetShape.max(Direction.Axis.Y) + 0.025D, target.z);
 
         int chargeTicks = (int) Math.max(0L, Math.min(
                 HeavenWrathConfig.maxChargeTicks(), now - charge.startedAt));
@@ -101,6 +109,14 @@ public final class HeavenWrathController {
                 HeavenWrathConfig.warningTicks(), id));
         serverPlayer.sendOverlayMessage(net.minecraft.network.chat.Component.literal(
                 "Heaven's Wrath locked. Incoming orbital strike!"));
+    }
+
+    @SubscribeEvent
+    public static void onPlayerLogout(PlayerEvent.PlayerLoggedOutEvent event) {
+        UUID id = event.getEntity().getUUID();
+        CHARGING.remove(id);
+        COOLDOWNS.remove(id);
+        PENDING_STRIKES.remove(id);
     }
 
     @SubscribeEvent
