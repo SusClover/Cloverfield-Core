@@ -1,7 +1,6 @@
 package com.cloverfield.core.network;
 
 import com.cloverfield.core.CloverfieldCore;
-import com.cloverfield.core.client.HeavenWrathHud;
 import com.cloverfield.core.server.HeavenWrathController;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -26,8 +25,6 @@ public final class HeavenWrathNetworking {
                             if (context.player() != null) {
                                 HeavenWrathController.resetCooldown(context.player());
                             }
-                        })
-                .playToClient(HeavenWrathCooldownPayload.TYPE, HeavenWrathCooldownPayload.STREAM_CODEC,
-                        (payload, context) -> context.enqueueWork(() -> HeavenWrathHud.acceptCooldown(payload)));
+                        });
     }
 }
