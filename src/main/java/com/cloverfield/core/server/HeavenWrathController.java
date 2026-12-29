@@ -74,7 +74,7 @@ public final class HeavenWrathController {
             return;
         }
 
-        HitResult hit = serverPlayer.pick(HeavenWrathConfig.TARGET_RANGE, 0.0F, false);
+        HitResult hit = serverPlayer.pick(HeavenWrathConfig.targetRange(), 0.0F, false);
         if (!(hit instanceof BlockHitResult blockHit) || hit.getType() != HitResult.Type.BLOCK) {
             serverPlayer.sendOverlayMessage(net.minecraft.network.chat.Component.literal(
                     "Heaven's Wrath: no valid surface selected."));
@@ -82,7 +82,7 @@ public final class HeavenWrathController {
         }
 
         Vec3 target = blockHit.getLocation();
-        if (serverPlayer.distanceToSqr(target) > HeavenWrathConfig.TARGET_RANGE * HeavenWrathConfig.TARGET_RANGE) {
+        if (serverPlayer.distanceToSqr(target) > HeavenWrathConfig.targetRange() * HeavenWrathConfig.targetRange()) {
             return;
         }
         if (charge.level.getBlockState(blockHit.getBlockPos()).getCollisionShape(
@@ -91,14 +91,14 @@ public final class HeavenWrathController {
         }
 
         int chargeTicks = (int) Math.max(0L, Math.min(
-                HeavenWrathConfig.MAX_CHARGE_TICKS, now - charge.startedAt));
-        float damage = HeavenWrathConfig.BASE_DAMAGE
-                + HeavenWrathConfig.MAX_CHARGE_DAMAGE_BONUS
-                * (chargeTicks / (float) HeavenWrathConfig.MAX_CHARGE_TICKS);
+                HeavenWrathConfig.maxChargeTicks(), now - charge.startedAt));
+        float damage = HeavenWrathConfig.baseDamage()
+                + HeavenWrathConfig.maxChargeDamageBonus()
+                * (chargeTicks / (float) HeavenWrathConfig.maxChargeTicks());
 
-        COOLDOWNS.put(id, now + HeavenWrathConfig.COOLDOWN_TICKS);
+        COOLDOWNS.put(id, now + HeavenWrathConfig.cooldownTicks());
         PENDING_STRIKES.put(id, new Strike(charge.level, target, damage,
-                HeavenWrathConfig.WARNING_TICKS, id));
+                HeavenWrathConfig.warningTicks(), id));
         serverPlayer.sendOverlayMessage(net.minecraft.network.chat.Component.literal(
                 "Heaven's Wrath locked. Incoming orbital strike!"));
     }
@@ -109,7 +109,7 @@ public final class HeavenWrathController {
             return;
         }
         if (CHARGING.containsKey(player.getUUID())) {
-            player.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 3, 1, true, false, false));
+            player.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 3, HeavenWrathConfig.chargeSlowness(), true, false, false));
             ServerLevel level = player.serverLevel();
             level.sendParticles(ParticleTypes.ELECTRIC_SPARK,
                     player.getX(), player.getY() + 1.0D, player.getZ(),
@@ -160,17 +160,17 @@ public final class HeavenWrathController {
         level.sendParticles(ParticleTypes.EXPLOSION, center.x, center.y, center.z,
                 18, 1.1D, 0.5D, 1.1D, 0.08D);
 
-        double radius = HeavenWrathConfig.IMPACT_RADIUS;
+        double radius = HeavenWrathConfig.impactRadius();
         AABB bounds = new AABB(center.x - radius, center.y - radius, center.z - radius,
                 center.x + radius, center.y + radius, center.z + radius);
         for (LivingEntity target : level.getEntitiesOfClass(LivingEntity.class, bounds,
                 entity -> entity.isAlive()
                         && entity.distanceToSqr(center) <= radius * radius
-                        && (HeavenWrathConfig.SELF_DAMAGE || !entity.getUUID().equals(strike.owner)))) {
+                        && (HeavenWrathConfig.selfDamage() || !entity.getUUID().equals(strike.owner)))) {
             target.hurt(level.damageSources().playerAttack(caster), strike.damage);
         }
 
-        if (HeavenWrathConfig.DAMAGE_BLOCKS) {
+        if (HeavenWrathConfig.damageBlocks()) {
             int blockRadius = (int) Math.ceil(radius);
             BlockPos origin = BlockPos.containing(center);
             for (BlockPos pos : BlockPos.betweenClosed(
@@ -184,8 +184,8 @@ public final class HeavenWrathController {
     }
 
     private static boolean hasPermission(ServerPlayer player) {
-        return AbilityUtil.isEnabled(player, HeavenWrathConfig.REQUIRED_POWER,
-                HeavenWrathConfig.REQUIRED_ABILITY);
+        return AbilityUtil.isEnabled(player, HeavenWrathConfig.requiredPower(),
+                HeavenWrathConfig.requiredAbility());
     }
 
     private record Charge(ServerLevel level, long startedAt) {
