@@ -11,7 +11,6 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.BlockHitResult;
@@ -22,7 +21,6 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
-import net.threetag.palladium.power.ability.AbilityUtil;
 
 import java.util.HashMap;
 import java.util.Iterator;
@@ -52,11 +50,7 @@ public final class HeavenWrathController {
             if (CHARGING.containsKey(id) || PENDING_STRIKES.containsKey(id)) {
                 return;
             }
-            if (!hasPermission(serverPlayer)) {
-                serverPlayer.sendOverlayMessage(net.minecraft.network.chat.Component.literal(
-                        "Heaven's Wrath is unavailable."));
-                return;
-            }
+            // Temporary open access: Palladium ability permission will be reintroduced later.
             long cooldownUntil = COOLDOWNS.getOrDefault(id, 0L);
             if (now < cooldownUntil) {
                 serverPlayer.sendOverlayMessage(net.minecraft.network.chat.Component.literal(
@@ -73,7 +67,7 @@ public final class HeavenWrathController {
         if (charge == null) {
             return;
         }
-        if (!serverPlayer.isAlive() || serverPlayer.level() != charge.level || !hasPermission(serverPlayer)) {
+        if (!serverPlayer.isAlive() || serverPlayer.level() != charge.level) {
             return;
         }
 
@@ -202,11 +196,6 @@ public final class HeavenWrathController {
                 }
             }
         }
-    }
-
-    private static boolean hasPermission(ServerPlayer player) {
-        return AbilityUtil.isEnabled(player, HeavenWrathConfig.requiredPower(),
-                HeavenWrathConfig.requiredAbility());
     }
 
     private record Charge(ServerLevel level, long startedAt) {
