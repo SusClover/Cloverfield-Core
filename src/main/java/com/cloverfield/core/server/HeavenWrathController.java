@@ -42,7 +42,7 @@ public final class HeavenWrathController {
         if (!(player instanceof ServerPlayer serverPlayer) || !HeavenWrathConfig.developerCooldownReset()) {
             return;
         }
-        HeavenWrathCooldownData.get(serverPlayer.getServer()).clearCooldown(serverPlayer.getUUID());
+        HeavenWrathCooldownData.get(serverPlayer.level().getServer()).clearCooldown(serverPlayer.getUUID());
         syncCooldown(serverPlayer, 0);
         serverPlayer.sendOverlayMessage(net.minecraft.network.chat.Component.literal(
                 "Developer: Heaven's Wrath cooldown reset."));
@@ -60,7 +60,7 @@ public final class HeavenWrathController {
 
         UUID id = serverPlayer.getUUID();
         ServerLevel level = serverPlayer.level();
-        long now = serverPlayer.getServer().overworld().getGameTime();
+        long now = serverPlayer.level().getServer().overworld().getGameTime();
 
         if (held) {
             if (CHARGING.containsKey(id) || PENDING_STRIKES.containsKey(id)) {
@@ -126,8 +126,8 @@ public final class HeavenWrathController {
     @SubscribeEvent
     public static void onPlayerLogin(PlayerEvent.PlayerLoggedInEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
-            long now = player.getServer().overworld().getGameTime();
-            long remaining = Math.max(0L, HeavenWrathCooldownData.get(player.getServer())
+            long now = player.level().getServer().overworld().getGameTime();
+            long remaining = Math.max(0L, HeavenWrathCooldownData.get(player.level().getServer())
                     .getCooldownUntil(player.getUUID()) - now);
             syncCooldown(player, (int) Math.min(Integer.MAX_VALUE, remaining));
         }
