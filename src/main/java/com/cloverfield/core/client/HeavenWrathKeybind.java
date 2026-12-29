@@ -19,7 +19,6 @@ import org.lwjgl.glfw.GLFW;
 public final class HeavenWrathKeybind {
     private static final KeyMapping.Category CATEGORY =
             new KeyMapping.Category(Identifier.fromNamespaceAndPath(CloverfieldCore.MOD_ID, "abilities"));
-    private static KeyMapping key;
     private static boolean previousDown;
     private static boolean locallyHolding;
 
@@ -29,7 +28,7 @@ public final class HeavenWrathKeybind {
     @SubscribeEvent
     public static void onClientTick(ClientTickEvent.Post event) {
         Minecraft minecraft = Minecraft.getInstance();
-        if (minecraft.player == null || minecraft.level == null || minecraft.screen != null || key == null) {
+        if (minecraft.player == null || minecraft.level == null || minecraft.screen != null || HeavenWrathKeyRegistration.KEY == null) {
             if (locallyHolding) {
                 send(false);
             }
@@ -38,7 +37,7 @@ public final class HeavenWrathKeybind {
             return;
         }
 
-        boolean down = key.isDown();
+        boolean down = HeavenWrathKeyRegistration.KEY.isDown();
         if (down != previousDown) {
             locallyHolding = down;
             send(down);
