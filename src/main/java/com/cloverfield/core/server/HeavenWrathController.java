@@ -1,0 +1,209 @@
+package com.cloverfield.core.server;
+
+import com.cloverfield.core.CloverfieldCore;
+import com.cloverfield.core.config.HeavenWrathConfig;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.tick.PlayerTickEvent;
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
+import net.threetag.palladium.power.ability.AbilityUtil;
+
+import java.util.HashMap;
+import java.util.Iterator;
+import java.util.Map;
+import java.util.UUID;
+
+/** Server-authoritative charge, target validation, warning and impact controller. */
+@EventBusSubscriber(modid = CloverfieldCore.MOD_ID)
+public final class HeavenWrathController {
+    private static final Map<UUID, Charge> CHARGING = new HashMap<>();
+    private static final Map<UUID, Long> COOLDOWNS = new HashMap<>();
+    private static final Map<UUID, Strike> PENDING_STRIKES = new HashMap<>();
+
+    private HeavenWrathController() {
+    }
+
+    public static void handleInput(net.minecraft.world.entity.player.Player player, boolean held) {
+        if (!(player instanceof ServerPlayer serverPlayer) || !serverPlayer.isAlive()) {
+            return;
+        }
+
+        UUID id = serverPlayer.getUUID();
+        ServerLevel level = serverPlayer.serverLevel();
+        long now = level.getGameTime();
+
+        if (held) {
+            if (CHARGING.containsKey(id) || PENDING_STRIKES.containsKey(id)) {
+                return;
+            }
+            if (!hasPermission(serverPlayer)) {
+                serverPlayer.sendOverlayMessage(net.minecraft.network.chat.Component.literal(
+                        "Heaven's Wrath is unavailable."));
+                return;
+            }
+            long cooldownUntil = COOLDOWNS.getOrDefault(id, 0L);
+            if (now < cooldownUntil) {
+                serverPlayer.sendOverlayMessage(net.minecraft.network.chat.Component.literal(
+                        "Heaven's Wrath is recharging."));
+                return;
+            }
+            CHARGING.put(id, new Charge(level, now));
+            serverPlayer.sendOverlayMessage(net.minecraft.network.chat.Component.literal(
+                    "Heaven's Wrath: targeting. Release to fire."));
+            return;
+        }
+
+        Charge charge = CHARGING.remove(id);
+        if (charge == null) {
+            return;
+        }
+        if (!serverPlayer.isAlive() || serverPlayer.serverLevel() != charge.level || !hasPermission(serverPlayer)) {
+            return;
+        }
+
+        HitResult hit = serverPlayer.pick(HeavenWrathConfig.TARGET_RANGE, 0.0F, false);
+        if (!(hit instanceof BlockHitResult blockHit) || hit.getType() != HitResult.Type.BLOCK) {
+            serverPlayer.sendOverlayMessage(net.minecraft.network.chat.Component.literal(
+                    "Heaven's Wrath: no valid surface selected."));
+            return;
+        }
+
+        Vec3 target = blockHit.getLocation();
+        if (serverPlayer.distanceToSqr(target) > HeavenWrathConfig.TARGET_RANGE * HeavenWrathConfig.TARGET_RANGE) {
+            return;
+        }
+        if (charge.level.getBlockState(blockHit.getBlockPos()).getCollisionShape(
+                charge.level, blockHit.getBlockPos()).isEmpty()) {
+            return;
+        }
+
+        int chargeTicks = (int) Math.max(0L, Math.min(
+                HeavenWrathConfig.MAX_CHARGE_TICKS, now - charge.startedAt));
+        float damage = HeavenWrathConfig.BASE_DAMAGE
+                + HeavenWrathConfig.MAX_CHARGE_DAMAGE_BONUS
+                * (chargeTicks / (float) HeavenWrathConfig.MAX_CHARGE_TICKS);
+
+        COOLDOWNS.put(id, now + HeavenWrathConfig.COOLDOWN_TICKS);
+        PENDING_STRIKES.put(id, new Strike(charge.level, target, damage,
+                HeavenWrathConfig.WARNING_TICKS, id));
+        serverPlayer.sendOverlayMessage(net.minecraft.network.chat.Component.literal(
+                "Heaven's Wrath locked. Incoming orbital strike!"));
+    }
+
+    @SubscribeEvent
+    public static void onPlayerTick(PlayerTickEvent.Pre event) {
+        if (!(event.getEntity() instanceof ServerPlayer player) || player.level().isClientSide()) {
+            return;
+        }
+        if (CHARGING.containsKey(player.getUUID())) {
+            player.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 3, 1, true, false, false));
+            ServerLevel level = player.serverLevel();
+            level.sendParticles(ParticleTypes.ELECTRIC_SPARK,
+                    player.getX(), player.getY() + 1.0D, player.getZ(),
+                    2, 0.35D, 0.55D, 0.35D, 0.02D);
+            level.sendParticles(ParticleTypes.END_ROD,
+                    player.getX(), player.getY() + 1.0D, player.getZ(),
+                    1, 0.2D, 0.35D, 0.2D, 0.01D);
+        }
+    }
+
+    @SubscribeEvent
+    public static void onServerTick(ServerTickEvent.Post event) {
+        MinecraftServer server = event.getServer();
+        Iterator<Map.Entry<UUID, Strike>> iterator = PENDING_STRIKES.entrySet().iterator();
+        while (iterator.hasNext()) {
+            Map.Entry<UUID, Strike> entry = iterator.next();
+            Strike strike = entry.getValue();
+            strike.ticksRemaining--;
+
+            ServerPlayer caster = server.getPlayerList().getPlayer(entry.getKey());
+            if (caster == null || !caster.isAlive() || caster.serverLevel() != strike.level) {
+                iterator.remove();
+                continue;
+            }
+
+            if (strike.ticksRemaining > 0) {
+                strike.level.sendParticles(ParticleTypes.ELECTRIC_SPARK,
+                        strike.target.x, strike.target.y + 0.15D, strike.target.z,
+                        8, 0.8D, 0.1D, 0.8D, 0.03D);
+                continue;
+            }
+
+            executeImpact(strike, caster);
+            iterator.remove();
+        }
+    }
+
+    private static void executeImpact(Strike strike, ServerPlayer caster) {
+        ServerLevel level = strike.level;
+        Vec3 center = strike.target;
+
+        // The vertical particle column is the visible orbital beam.
+        for (double y = center.y + 48.0D; y > center.y + 1.0D; y -= 2.0D) {
+            level.sendParticles(ParticleTypes.END_ROD,
+                    center.x, y, center.z, 5, 0.22D, 0.65D, 0.22D, 0.04D);
+        }
+        level.sendParticles(ParticleTypes.FLASH, center.x, center.y, center.z, 1, 0, 0, 0, 0);
+        level.sendParticles(ParticleTypes.EXPLOSION, center.x, center.y, center.z,
+                18, 1.1D, 0.5D, 1.1D, 0.08D);
+
+        double radius = HeavenWrathConfig.IMPACT_RADIUS;
+        AABB bounds = new AABB(center.x - radius, center.y - radius, center.z - radius,
+                center.x + radius, center.y + radius, center.z + radius);
+        for (LivingEntity target : level.getEntitiesOfClass(LivingEntity.class, bounds,
+                entity -> entity.isAlive()
+                        && entity.distanceToSqr(center) <= radius * radius
+                        && (HeavenWrathConfig.SELF_DAMAGE || !entity.getUUID().equals(strike.owner)))) {
+            target.hurt(level.damageSources().playerAttack(caster), strike.damage);
+        }
+
+        if (HeavenWrathConfig.DAMAGE_BLOCKS) {
+            int blockRadius = (int) Math.ceil(radius);
+            BlockPos origin = BlockPos.containing(center);
+            for (BlockPos pos : BlockPos.betweenClosed(
+                    origin.offset(-blockRadius, -blockRadius, -blockRadius),
+                    origin.offset(blockRadius, blockRadius, blockRadius))) {
+                if (pos.distToCenterSqr(center) <= radius * radius) {
+                    level.destroyBlock(pos, true, caster);
+                }
+            }
+        }
+    }
+
+    private static boolean hasPermission(ServerPlayer player) {
+        return AbilityUtil.isEnabled(player, HeavenWrathConfig.REQUIRED_POWER,
+                HeavenWrathConfig.REQUIRED_ABILITY);
+    }
+
+    private record Charge(ServerLevel level, long startedAt) {
+    }
+
+    private static final class Strike {
+        private final ServerLevel level;
+        private final Vec3 target;
+        private final float damage;
+        private final UUID owner;
+        private int ticksRemaining;
+
+        private Strike(ServerLevel level, Vec3 target, float damage, int ticksRemaining, UUID owner) {
+            this.level = level;
+            this.target = target;
+            this.damage = damage;
+            this.ticksRemaining = ticksRemaining;
+            this.owner = owner;
+        }
+    }
+}
