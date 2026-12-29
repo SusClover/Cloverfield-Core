@@ -1,6 +1,7 @@
 package com.cloverfield.core.client;
 
 import com.cloverfield.core.CloverfieldCore;
+import com.cloverfield.core.config.HeavenWrathConfig;
 import com.cloverfield.core.network.HeavenWrathCooldownPayload;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -15,6 +16,7 @@ public final class HeavenWrathHud {
     private static int remainingTicks;
     private static int totalTicks = 1;
     private static int readyTicks;
+    private static int chargeTicks;
 
     private HeavenWrathHud() {}
 
@@ -26,6 +28,8 @@ public final class HeavenWrathHud {
 
     @SubscribeEvent
     public static void onClientTick(ClientTickEvent.Post event) {
+        if (HeavenWrathKeybind.isLocallyHolding()) chargeTicks++;
+        else chargeTicks = 0;
         if (remainingTicks > 0) {
             remainingTicks--;
             if (remainingTicks == 0) readyTicks = 50;
@@ -37,15 +41,28 @@ public final class HeavenWrathHud {
     @SubscribeEvent
     public static void onRenderGui(RenderGuiEvent.Pre event) {
         Minecraft minecraft = Minecraft.getInstance();
-        if (minecraft.player == null || minecraft.level == null || remainingTicks <= 0 && readyTicks <= 0) return;
+        boolean charging = HeavenWrathKeybind.isLocallyHolding();
+        if (minecraft.player == null || minecraft.level == null || remainingTicks <= 0 && readyTicks <= 0 && !charging) return;
 
         GuiGraphicsExtractor graphics = event.getGuiGraphics();
         int width = 142;
         int height = 34;
         int x = graphics.guiWidth() - width - 10;
-        int y = graphics.guiHeight() / 2 - 18;
+        int y = graphics.guiHeight() / 2 - (charging ? 30 : 18);
         graphics.fill(x, y, x + width, y + height, 0xB5101726);
         graphics.outline(x, y, width, height, 0xFF83CFFF);
+
+        if (charging) {
+            double chargeProgress = Math.min(1.0D, chargeTicks / (double) Math.max(1, HeavenWrathConfig.maxChargeTicks()));
+            graphics.text(minecraft.font, "TARGETING  " + (int) (chargeProgress * 100) + "%", x + 8, y + 5, 0xFFFFD98A);
+            graphics.fill(x + 8, y + 21, x + width - 8, y + 27, 0xFF27364A);
+            graphics.fill(x + 8, y + 21, x + 8 + (int) ((width - 16) * chargeProgress), y + 27, 0xFFFFC45C);
+            if (HeavenWrathConfig.developerDebugVisuals()) {
+                graphics.text(minecraft.font, "DEBUG  RADIUS " + (int) HeavenWrathConfig.impactRadius() + "m",
+                        x + 8, y + 37, 0xFF9CCBFF);
+            }
+            y += 48;
+        }
 
         if (remainingTicks > 0) {
             double seconds = remainingTicks / 20.0D;
