@@ -1,6 +1,8 @@
 package com.cloverfield.core.client;
 
 import com.cloverfield.core.CloverfieldCore;
+import com.cloverfield.core.config.HeavenWrathConfig;
+import com.cloverfield.core.network.HeavenWrathResetPayload;
 import com.cloverfield.core.network.HeavenWrathPayload;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
@@ -35,6 +37,12 @@ public final class HeavenWrathKeybind {
             previousDown = false;
             locallyHolding = false;
             return;
+        }
+
+        if (HeavenWrathKeyRegistration.RESET_KEY != null
+                && HeavenWrathConfig.developerCooldownReset()
+                && HeavenWrathKeyRegistration.RESET_KEY.consumeClick()) {
+            ClientPacketDistributor.sendToServer(new HeavenWrathResetPayload());
         }
 
         boolean down = HeavenWrathKeyRegistration.KEY.isDown();
