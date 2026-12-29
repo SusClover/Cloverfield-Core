@@ -75,6 +75,8 @@ public final class HeavenWrathTargetPreview {
             poseStack.pushPose();
             poseStack.translate(blockPos.getX(), blockPos.getY(), blockPos.getZ());
             VertexConsumer vertices = buffer.getBuffer(RenderTypes.entityTranslucentEmissive(MARKER_TEXTURE));
+            long gameTime = Minecraft.getInstance().level == null ? 0L : Minecraft.getInstance().level.getGameTime();
+            int pulseAlpha = 190 + (int) (Math.sin(gameTime * 0.22D) * 55.0D);
             PoseStack.Pose pose = poseStack.last();
 
             float left = (float) (localX - MARKER_HALF_SIZE);
@@ -83,10 +85,10 @@ public final class HeavenWrathTargetPreview {
             float back = (float) (localZ + MARKER_HALF_SIZE);
             float y = (float) (surfaceY - blockPos.getY());
 
-            vertex(vertices, pose, left, y, front, 0.0F, 0.0F);
-            vertex(vertices, pose, left, y, back, 0.0F, 1.0F);
-            vertex(vertices, pose, right, y, back, 1.0F, 1.0F);
-            vertex(vertices, pose, right, y, front, 1.0F, 0.0F);
+            vertex(vertices, pose, left, y, front, 0.0F, 0.0F, pulseAlpha);
+            vertex(vertices, pose, left, y, back, 0.0F, 1.0F, pulseAlpha);
+            vertex(vertices, pose, right, y, back, 1.0F, 1.0F, pulseAlpha);
+            vertex(vertices, pose, right, y, front, 1.0F, 0.0F, pulseAlpha);
 
             poseStack.popPose();
             return true;
@@ -94,9 +96,9 @@ public final class HeavenWrathTargetPreview {
 
         private static void vertex(
                 VertexConsumer consumer, PoseStack.Pose pose,
-                float x, float y, float z, float u, float v) {
+                float x, float y, float z, float u, float v, int alpha) {
             consumer.addVertex(pose, x, y, z)
-                    .setColor(255, 255, 255, 255)
+                    .setColor(255, 255, 255, alpha)
                     .setUv(u, v)
                     .setOverlay(NO_OVERLAY)
                     .setLight(FULL_BRIGHT)
